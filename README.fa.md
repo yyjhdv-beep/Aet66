@@ -34,7 +34,10 @@ Aether یک کلاینت دور زدن سانسور اینترنت است که �
 - Linux
 - Windows
 - macOS
+- اندروید (APK نصب‌پذیر با اتصال VPN سراسری): [arm64](https://github.com/yyjhdv-beep/Aet66/releases/latest/download/aether-android-arm64.apk)، [armv7](https://github.com/yyjhdv-beep/Aet66/releases/latest/download/aether-android-armv7.apk) یا [x86_64](https://github.com/yyjhdv-beep/Aet66/releases/latest/download/aether-android-x86_64.apk)
 - Android (Termux)
+
+برای نصب APK، فایل متناسب با معماری دستگاه را از لینک بالا دریافت کنید. نسخهٔ APK به Android 10 یا جدیدتر نیاز دارد و ترافیک برنامهٔ Aet66 را برای جلوگیری از حلقهٔ اتصال از تونل عبور نمی‌دهد.
 
 ### نصب یک‌خطی روی Termux (اندروید)
 

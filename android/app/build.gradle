@@ -1,0 +1,57 @@
+plugins {
+    id "com.android.application"
+}
+
+def releaseSigningConfigured = [
+    System.getenv("ANDROID_KEYSTORE_PATH"),
+    System.getenv("ANDROID_KEYSTORE_PASSWORD"),
+    System.getenv("ANDROID_KEY_ALIAS"),
+    System.getenv("ANDROID_KEY_PASSWORD")
+].every { it != null && !it.isBlank() }
+
+android {
+    namespace "io.aet66.android"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "io.aet66.android"
+        minSdk 29
+        targetSdk 35
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+        versionName providers.gradleProperty("versionName").getOrElse("2.4.0")
+    }
+
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            release {
+                storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+            keepDebugSymbols += ["**/libaether.so"]
+        }
+    }
+
+    def abiFilter = providers.gradleProperty("abiFilter").orNull
+    if (abiFilter) {
+        ndk {
+            abiFilters.add(abiFilter)
+        }
+    }
+}
