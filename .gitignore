@@ -32,3 +32,12 @@ routes-*.conf
 # Pluggable transport binaries put here by pt-build.sh. The release archives
 # carry their own, built for the target they ship to.
 pt/
+
+# Android builds and signing material.
+android/.gradle/
+android/local.properties
+android/app/build/
+android/app/src/main/jniLibs/
+android/app/src/main/assets/LICENSES/
+*.keystore
+*.apk

@@ -32,7 +32,7 @@ Unlike traditional VPN clients, Aether is built for environments where Deep Pack
 
 ## Download
 
-Prebuilt binaries are on the [Releases](https://github.com/CluvexStudio/Aether/releases/latest) page. Pick the archive that matches your system:
+Prebuilt binaries are on the [Releases](https://github.com/yyjhdv-beep/Aet66/releases/latest) page. Pick the archive that matches your system:
 
 | System | Archive |
 | --- | --- |
@@ -42,6 +42,7 @@ Prebuilt binaries are on the [Releases](https://github.com/CluvexStudio/Aether/r
 | Linux x86_64 / arm64 / armv7 (glibc 2.34 or newer) | `aether-linux-x86_64.tar.gz`, `aether-linux-arm64.tar.gz`, `aether-linux-armv7.tar.gz` |
 | Linux with musl or an older glibc, fully static | `aether-linux-x86_64-musl.tar.gz`, `aether-linux-aarch64-musl.tar.gz`, `aether-linux-armv7-musl.tar.gz` |
 | OpenWrt routers | the `-musl` archive for the router's CPU, see [OpenWrt](#openwrt) |
+| Android app (Android 10+) | [arm64-v8a APK](https://github.com/yyjhdv-beep/Aet66/releases/latest/download/aether-android-arm64.apk), [armeabi-v7a APK](https://github.com/yyjhdv-beep/Aet66/releases/latest/download/aether-android-armv7.apk), or [x86_64 APK](https://github.com/yyjhdv-beep/Aet66/releases/latest/download/aether-android-x86_64.apk) |
 | Android (Termux) | the installer below |
 
 Every archive has a matching `.sha256` file, and `SHA256SUMS.txt` lists them all. On a Mac, `uname -m` prints `arm64` or `x86_64`. The macOS binaries are not notarized, so clear the download quarantine once after extracting:
@@ -53,6 +54,10 @@ xattr -d com.apple.quarantine aether
 ```
 
 ### Termux (Android) — one-line install
+
+The APK offers a graphical interface and system-wide VPN mode. Download the APK
+matching your device's CPU architecture from the table above. The Termux
+installer below remains available for users who prefer the command line.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/CluvexStudio/aether/main/aether.sh -o aether.sh && chmod +x aether.sh && ./aether.sh install

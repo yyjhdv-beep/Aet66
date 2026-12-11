@@ -518,16 +518,19 @@ jobs:
             goarch: arm64
             goarm: ""
             archive: aether-android-arm64.tar.gz
+            apk: aether-android-arm64.apk
           - abi: armeabi-v7a
             target: armv7-linux-androideabi
             goarch: arm
             goarm: "7"
             archive: aether-android-armv7.tar.gz
+            apk: aether-android-armv7.apk
           - abi: x86_64
             target: x86_64-linux-android
             goarch: amd64
             goarm: ""
             archive: aether-android-x86_64.tar.gz
+            apk: aether-android-x86_64.apk
     defaults:
       run:
         working-directory: aether
@@ -536,6 +539,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          submodules: recursive
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -599,6 +603,76 @@ jobs:
           path: aether/${{ matrix.archive }}
           if-no-files-found: error
 
+      - name: Build APK native core
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          RUSTFLAGS: -C link-arg=-Wl,-z,max-page-size=16384
+        working-directory: aether
+        run: |
+          under=$(echo "${{ matrix.target }}" | tr '-' '_')
+          export "BORING_BSSL_RUST_CPPLIB_${under}=static:-bundle=c++"
+          cargo ndk -t ${{ matrix.abi }} --platform 29 build --release
+          install -D -m 755 "target/${{ matrix.target }}/release/aether" \
+            "../android/app/src/main/jniLibs/${{ matrix.abi }}/libaether.so"
+          python3 ../third-party-notices.py --target "${{ matrix.target }}" \
+            --output ../android/app/src/main/assets/LICENSES/Rust-THIRD-PARTY-NOTICES.txt
+          bash ../android/build-hev.sh "${{ matrix.abi }}"
+
+      - name: Prepare Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: .
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] \
+            || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Configure all four Android signing secrets before publishing signed APKs."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aet66-release.keystore"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Assemble APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/aet66-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: .
+        run: |
+          gradle -p android assembleRelease \
+            -PabiFilter="${{ matrix.abi }}" \
+            -PversionName="${GITHUB_REF_NAME#v}"
+          cp android/app/build/outputs/apk/release/app-release.apk \
+            "${{ matrix.apk }}"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.apk }}
+          path: ${{ matrix.apk }}
+          if-no-files-found: error
+
   # ------------------------------------------------------------------
   # Collect every artifact, generate SHA-256 checksums and publish.
   # Runs even if some build legs failed, so one broken target never
@@ -622,7 +696,7 @@ jobs:
         run: |
           cd dist
           shopt -s nullglob
-          files=(*.tar.gz *.zip)
+          files=(*.tar.gz *.zip *.apk)
           for f in "${files[@]}"; do
             sha256sum "$f" > "$f.sha256"
           done
@@ -642,6 +716,8 @@ jobs:
             Aether v2.4.0
 
             Aether is a user-space proxy client. It tunnels traffic out of a filtered network and exposes a local SOCKS5 proxy on 127.0.0.1:1819. Point a browser, terminal, or system proxy at that address and your traffic leaves through the tunnel.
+
+            Signed Android 10+ APKs for arm64-v8a, armeabi-v7a, and x86_64 are included when the matching file is available.
 
             These notes cover the changes since 2.3.0.
 
